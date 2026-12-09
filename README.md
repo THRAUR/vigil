@@ -1,18 +1,57 @@
-<p align="center"><img src="docs/icon.png" width="128" alt="Vigil icon: a sun over a closed MacBook"></p>
+<p align="center">
+  <a href="https://thraur.github.io/vigil/"><img src="docs/assets/social.png" width="100%" alt="Vigil: lid closed, still working. A sun rising behind a closed MacBook on a night sky."></a>
+</p>
 
-# Vigil
+<p align="center">
+  <b>Keep your Mac running with the lid closed, for exactly as long as something needs it.</b><br>
+  A native macOS menu-bar app and command-line tool, written in Swift.
+</p>
 
-**Keep your Mac running with the lid closed, for exactly as long as something needs it.**
+<p align="center">
+  <a href="https://github.com/THRAUR/vigil/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/THRAUR/vigil?style=flat-square&color=FFD14D&labelColor=1B1F55"></a>
+  <img alt="macOS 27 or later on Apple Silicon" src="https://img.shields.io/badge/macOS-27%2B%20Apple%20Silicon-343B8F?style=flat-square&labelColor=1B1F55">
+  <img alt="Swift 6" src="https://img.shields.io/badge/Swift-6-FF8A3D?style=flat-square&labelColor=1B1F55&logo=swift&logoColor=white">
+  <img alt="68 unit tests" src="https://img.shields.io/badge/unit%20tests-68-8FD3FF?style=flat-square&labelColor=1B1F55">
+  <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-C3CAD6?style=flat-square&labelColor=1B1F55"></a>
+</p>
 
-That something might be a Claude Code agent mid-task, a Blender render, or a multi-hour upload.
-When the last job finishes, the Mac goes back to sleeping normally, even inside your bag.
+<p align="center">
+  <a href="https://thraur.github.io/vigil/"><b>Website</b></a> ·
+  <a href="#install">Install</a> ·
+  <a href="#use">Use</a> ·
+  <a href="#claude-code">Claude Code</a> ·
+  <a href="#safety">Safety</a> ·
+  <a href="#how-it-works">How it works</a>
+</p>
 
-Vigil is a small menu-bar app plus a `vigil` command. It's one native Swift binary of about
-1 MB and uses about 12 MB of memory. It's event-driven, with no polling, so it sits at 0% CPU at
-rest.
+## What it does
 
-- **Requires** an Apple Silicon Mac on macOS 27 or later (that's what it's built and tested on),
-  and an admin password once, during install.
+Close a MacBook and it goes to sleep. That's usually right, but not when a Claude Code agent is
+halfway through a task, a Blender render has hours left, or a big upload is still going.
+
+Vigil keeps the Mac awake with the lid closed while something needs it, and lets it sleep again as
+soon as the last job finishes, even inside your bag. It's one native Swift binary of about 1 MB that
+uses about 12 MB of memory. It's event-driven, with no polling, so it sits at 0% CPU at rest.
+
+<p align="center">
+  <img src="docs/assets/menu.png" width="440" alt="Vigil's menu: awake with the lid closed, holding the Mac for a Blender render and a Claude Code session, with Keep Awake, timers and the safety settings.">
+</p>
+
+## Highlights
+
+- **Only while it's needed.** Every job takes a *hold*: a timer, a running command, a Claude Code
+  session, or you pressing Keep Awake. The Mac sleeps when the last hold ends.
+- **Made for coding agents.** Optional Claude Code hooks hold the Mac awake while a session works,
+  and let go when it stops, crashes or goes idle.
+- **Never stuck on.** A watchdog, a crash handler, signal handlers and a reset at every boot all
+  turn sleep back on. The watchdog reacted 0.16 s after the app was killed.
+- **Careful by default.** It steps aside on low battery, when the Mac gets hot, and in Low Power Mode.
+- **Small, native and tested.** Swift 6 with AppKit and IOKit, no third-party dependencies, and
+  68 unit tests on its core logic.
+- **Least privilege.** One sudoers line allows exactly two `pmset` commands and nothing else.
+
+**Requires** an Apple Silicon Mac on macOS 27 or later (that's what it's built and tested on), and
+an admin password once, during install.
 
 ## Install
 
@@ -127,12 +166,24 @@ shows what the system reports, not what Vigil intended.
 **Holds.** The flag is on while at least one hold exists. Holds are keyed, so acquiring the same
 key again refreshes it rather than stacking.
 
+<p align="center">
+  <img src="docs/assets/holds.png" width="100%" alt="A timeline of one evening: a 30-minute timer, two Claude Code turns and a Blender render overlap, so the Mac stays awake from 20:10 until the render ends at 23:20, through the lid closing at 22:15, then sleeps 10 seconds later.">
+</p>
+
 | Kind | Made by | Ends |
 |---|---|---|
 | manual | Keep Awake, `vigil on` | when you release it |
 | timed | timers, `hold --for` | at its deadline (wall clock, so time asleep counts) |
 | process | `hold --pid`, `run` | when the process exits |
 | session | Claude Code hooks, `acquire --session` | on release, when its process exits, or after 2 h idle |
+
+**One binary, three roles.** The same executable is the menu-bar app, the `vigil` command and the
+watchdog, picked by how it's launched. The core logic (holds, safety rules, parsing, hook
+settings) lives in `VigilCore`, a Foundation-only module with no UI, which is what the tests cover.
+
+<p align="center">
+  <img src="docs/assets/parts.png" width="100%" alt="How the parts fit: the menu bar, the vigil command and the Claude Code hooks talk to the app's engine over a Unix socket; the engine also listens to macOS events, turns sleep off through sudo pmset and reads the kernel flag back; a watchdog and a boot-time reset clear the flag.">
+</p>
 
 **Events, not polling.** The app reacts to:
 - IOKit power-source and lid notifications;
@@ -148,14 +199,40 @@ restarts the app, and it restores holds from the same boot.
 - `~/Library/Logs/Vigil/vigil.log` records every change.
 - `~/Library/LaunchAgents/local.vigil*.plist` are the two LaunchAgents.
 
+## Design notes
+
+The hard parts, and how Vigil handles them:
+
+- **Finding a switch that survives the lid.** `caffeinate` and power assertions are ignored once
+  an Apple Silicon MacBook's lid closes. The kernel's `SleepDisabled` flag is the one thing that
+  works, so Vigil is built around it.
+- **Making a sticky switch safe.** That flag stays on until someone turns it off, even across a
+  reboot. So Vigil has four separate ways to turn it back off: the watchdog, clean exits, a crash
+  handler and the boot reset. The watchdog was tested by killing the app and by freezing it.
+- **Trusting the system, not itself.** After every change it reads the flag back from the kernel
+  and from `pmset`, and the menu shows what they report.
+- **Agents don't always say goodbye.** Claude Code's `Stop` hook doesn't fire when you press Esc,
+  so Vigil also listens for failures, session ends and idle prompts, watches the `claude` process,
+  and expires holds after 2 idle hours.
+- **Other apps can keep a closed Mac awake.** When the last hold ends with the lid closed, Vigil
+  puts the Mac to sleep itself after 10 s. Testing showed this step is needed.
+- **Asking for as little power as possible.** The only privileged action is two exact `pmset`
+  commands, and the installer shows the full rule before asking for a password.
+
 ## Develop
 
 ```bash
-make test       # 68 unit tests: holds, refcounting, safety hysteresis, watchdog, hook policy, settings.json edits
-make app        # build.noindex/Vigil.app (ad-hoc signed; .noindex keeps it out of Spotlight)
-make release    # dist/Vigil.zip, the release asset that get.sh installs
+make test         # 68 unit tests: holds, refcounting, safety hysteresis, watchdog, hook policy, settings.json edits
+make app          # build.noindex/Vigil.app (ad-hoc signed; .noindex keeps it out of Spotlight)
+make release      # dist/Vigil.zip, the release asset that get.sh installs
+make icon         # redraw Resources/Vigil.icns from scripts/make-icon.swift
+make site-images  # re-render the README's pictures and the link preview from the website in docs/
 ./install.sh --update   # reinstall the app without touching the privileged parts (no sudo)
 ```
+
+The website at [thraur.github.io/vigil](https://thraur.github.io/vigil/) is plain HTML, CSS and
+JavaScript in `docs/`, served by GitHub Pages. Its menu is a working copy of the app's, using the
+same wording.
 
 Test mode runs the app, watchdog, CLI and hooks without sudo or the real flag:
 

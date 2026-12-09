@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="en" data-state="asleep">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Vigil: keep a Mac awake with the lid closed</title>
+<meta name="description" content="Vigil keeps a Mac running with the lid closed for exactly as long as something needs it: a Claude Code agent, a render, a long upload. A native Swift menu-bar app and command-line tool, with a watchdog and battery and thermal safety.">
+<link rel="canonical" href="https://thraur.github.io/vigil/">
+<meta name="theme-color" content="#0B0D2A">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Vigil">
+<meta property="og:title" content="Vigil: lid closed, still working">
+<meta property="og:description" content="A native macOS menu-bar app that keeps a Mac awake with the lid closed for exactly as long as a job needs it, then lets it sleep.">
+<meta property="og:url" content="https://thraur.github.io/vigil/">
+<meta property="og:image" content="https://thraur.github.io/vigil/assets/social.png">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Vigil: a sun rising over a closed MacBook on a night sky.">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,400..800&family=Fragment+Mono&display=swap">
+<link rel="stylesheet" href="assets/site.css">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "Vigil",
+  "description": "Keeps a Mac running with the lid closed for exactly as long as something needs it.",
+  "operatingSystem": "macOS 27 or later, Apple Silicon",
+  "applicationCategory": "UtilitiesApplication",
+  "softwareVersion": "0.1.0",
+  "license": "https://opensource.org/licenses/MIT",
+  "url": "https://thraur.github.io/vigil/",
+  "codeRepository": "https://github.com/THRAUR/vigil",
+  "programmingLanguage": "Swift",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+}
+</script>
+</head>
+<body>
+<a class="skip" href="#why">Skip to content</a>
+
+<!-- The site header is a Mac menu bar. Vigil's status item on the right opens a working copy of its menu. -->
+<header class="menubar">
+  <nav class="mb-left" aria-label="Sections">
+    <a class="mb-app" href="#top"><img src="icon.png" alt="" width="18" height="18"><span>Vigil</span></a>
+    <a class="mb-link" href="#holds">How it works</a>
+    <a class="mb-link" href="#claude-code">Claude Code</a>
+    <a class="mb-link" href="#safety">Safety</a>
+    <a class="mb-link" href="#built">Engineering</a>
+    <a class="mb-link" href="#install">Install</a>
+  </nav>
+  <div class="mb-right">
+    <a class="mb-gh" href="https://github.com/THRAUR/vigil">GitHub<span aria-hidden="true"> ↗</span></a>
+    <div class="status-item">
+      <button class="glyph" id="glyph" type="button" aria-haspopup="menu" aria-expanded="false" aria-controls="vmenu" aria-label="Vigil menu: sleeping normally">
+        <svg class="g-moon" viewBox="0 0 22 16" aria-hidden="true"><defs><mask id="gm"><rect width="22" height="16" fill="#fff"/><circle cx="12.4" cy="4.6" r="5.4" fill="#000"/></mask></defs><circle cx="8.6" cy="8.6" r="6.4" fill="currentColor" mask="url(#gm)"/><path d="M14.6 2.2h3.4l-3.4 3.6H18M18.6 7.2h2.4l-2.4 2.6H21" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <svg class="g-sun" viewBox="0 0 18 18" aria-hidden="true"><circle cx="9" cy="9" r="3.9" fill="currentColor"/><g stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M9 1.2v1.9M9 14.9v1.9M1.2 9h1.9M14.9 9h1.9M3.5 3.5l1.3 1.3M13.2 13.2l1.3 1.3M3.5 14.5l1.3-1.3M13.2 4.8l1.3-1.3"/></g></svg>
+      </button>
+      <div class="menu" id="vmenu" role="menu" aria-label="Vigil" hidden></div>
+    </div>
+    <span class="mb-clock" id="clock" aria-hidden="true"></span>
+  </div>
+</header>
+
+<main id="top">
+  <!-- Hero: the sky shows Vigil's state. Night while the Mac may sleep; the sun rises over the closed laptop while something holds it awake. -->
+  <section class="hero" aria-labelledby="hero-title">
+    <div class="sky" aria-hidden="true">
+      <div class="stars"></div>
+      <div class="dawn"></div>
+    </div>
+
+    <div class="hero-copy">
+      <p class="kicker">A menu-bar app and command for macOS</p>
+      <h1 id="hero-title">Lid closed.<br><span>Still working.</span></h1>
+      <p class="lede">Vigil keeps a Mac awake with the lid shut for exactly as long as a job needs it: a Claude Code agent mid-task, a Blender render, a multi-hour upload. When the last job ends, the Mac goes back to sleep, even inside your bag.</p>
+      <div class="cta">
+        <a class="btn btn-sun" href="https://github.com/THRAUR/vigil">View the code on GitHub</a>
+        <a class="btn btn-ghost" href="#holds">See how it works</a>
+        <a class="btn btn-ghost" href="#install">Install</a>
+      </div>
+      <p class="facts">Free and open source <i>·</i> Native Swift <i>·</i> Apple Silicon, macOS 27+</p>
+    </div>
+
+    <div class="stage" aria-hidden="true">
+      <svg class="scene" viewBox="0 0 800 470" overflow="visible">
+        <defs>
+          <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#FFB238" stop-opacity=".55"/>
+            <stop offset=".45" stop-color="#FF8A3D" stop-opacity=".18"/>
+            <stop offset="1" stop-color="#FF8A3D" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="halo" cx="50%" cy="50%" r="50%">
+            <stop offset=".3" stop-color="#FFD15C" stop-opacity=".55"/>
+            <stop offset="1" stop-color="#FFB238" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="disk" cx="35%" cy="32%" r="75%">
+            <stop offset="0" stop-color="#FFF8D2"/>
+            <stop offset=".45" stop-color="#FFD14D"/>
+            <stop offset="1" stop-color="#FFA41C"/>
+          </radialGradient>
+          <linearGradient id="ray" x1="0" y1="1" x2="0" y2="0">
+            <stop offset="0" stop-color="#FFE07A"/>
+            <stop offset="1" stop-color="#FFB627"/>
+          </linearGradient>
+          <linearGradient id="lidTop" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#E6E9F1"/>
+            <stop offset=".55" stop-color="#D2D8E3"/>
+            <stop offset="1" stop-color="#B3BBCA"/>
+          </linearGradient>
+          <linearGradient id="lidWarm" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#FFE6BF"/>
+            <stop offset=".45" stop-color="#FFF0DC" stop-opacity=".35"/>
+            <stop offset="1" stop-color="#FFF0DC" stop-opacity="0"/>
+          </linearGradient>
+          <linearGradient id="lidEdge" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#D9DEE8"/>
+            <stop offset="1" stop-color="#A4ACBD"/>
+          </linearGradient>
+          <linearGradient id="base" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#A9B1C1"/>
+            <stop offset=".4" stop-color="#8E97AA"/>
+            <stop offset="1" stop-color="#5F677C"/>
+          </linearGradient>
+          <linearGradient id="notch" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#262B3A"/>
+            <stop offset="1" stop-color="#4B5368"/>
+          </linearGradient>
+          <linearGradient id="rim" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0" stop-color="#FFD7A0" stop-opacity="0"/>
+            <stop offset=".5" stop-color="#FFF3DC"/>
+            <stop offset="1" stop-color="#FFD7A0" stop-opacity="0"/>
+          </linearGradient>
+          <radialGradient id="glare" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#FFE2A8" stop-opacity=".75"/>
+            <stop offset="1" stop-color="#FFE2A8" stop-opacity="0"/>
+          </radialGradient>
+          <radialGradient id="shade" cx="50%" cy="50%" r="50%">
+            <stop offset="0" stop-color="#000" stop-opacity=".65"/>
+            <stop offset="1" stop-color="#000" stop-opacity="0"/>
+          </radialGradient>
+          <clipPath id="above"><rect x="-400" y="-400" width="1600" height="830"/></clipPath>
+          <clipPath id="lidClip"><path d="M137.7 300.6L138.2 299.5L138.8 298.5L139.7 297.4L140.8 296.4L142.2 295.4L143.7 294.4L145.4 293.5L147.3 292.6L149.3 291.8L151.5 291L153.9 290.3L156.3 289.6L158.9 289L161.6 288.5L164.3 288L167.1 287.7L170 287.4L172.9 287.2L175.7 287L178.6 287L621.4 287L624.3 287L627.1 287.2L630 287.4L632.9 287.7L635.7 288L638.4 288.5L641.1 289L643.7 289.6L646.1 290.3L648.5 291L650.7 291.8L652.7 292.6L654.6 293.5L656.3 294.4L657.8 295.4L659.2 296.4L660.3 297.4L661.2 298.5L661.8 299.5L662.3 300.6L695.7 406.4L695.9 407.5L695.9 408.5L695.5 409.6L695 410.6L694.1 411.6L693 412.6L691.7 413.5L690.1 414.4L688.3 415.2L686.3 416L684.1 416.7L681.7 417.4L679.1 418L676.3 418.5L673.4 419L670.4 419.3L667.2 419.6L664 419.8L660.7 420L657.4 420L142.6 420L139.3 420L136 419.8L132.8 419.6L129.6 419.3L126.6 419L123.7 418.5L120.9 418L118.3 417.4L115.9 416.7L113.7 416L111.7 415.2L109.9 414.4L108.3 413.5L107 412.6L105.9 411.6L105 410.6L104.5 409.6L104.1 408.5L104.1 407.5L104.3 406.4Z"/></clipPath>
+          <mask id="crescent"><rect x="560" y="0" width="200" height="200" fill="#fff"/><circle cx="702" cy="52" r="30" fill="#000"/></mask>
+        </defs>
+
+        <g class="moon"><circle cx="684" cy="70" r="32" fill="#E8EBFF" mask="url(#crescent)"/></g>
+
+        <g clip-path="url(#above)">
+          <ellipse class="glow" cx="400" cy="300" rx="520" ry="330" fill="url(#glow)"/>
+          <g class="sun">
+            <circle cx="400" cy="229.6" r="205" fill="url(#halo)"/>
+            <g class="rays" fill="url(#ray)">
+              <rect x="379.6" y="-1.9" width="40.7" height="72.2" rx="20.35"/>
+              <rect x="379.6" y="-1.9" width="40.7" height="72.2" rx="20.35" transform="rotate(45 400 229.6)"/>
+              <rect x="379.6" y="-1.9" width="40.7" height="72.2" rx="20.35" transform="rotate(90 400 229.6)"/>
+              <rect x="379.6" y="-1.9" width="40.7" height="72.2" rx="20.35" transform="rotate(135 400 229.6)"/>
+              <rect x="379.6" y="-1.9" width="40.7" height="72.2" rx="20.35" transform="rotate(180 400 229.6)"/>
+              <rect x="379.6" y="-1.9" width="40.7" height="72.2" rx="20.35" transform="rotate(225 400 229.6)"/>
+              <rect x="379.6" y="-1.9" width="40.7" height="72.2" rx="20.35" transform="rotate(270 400 229.6)"/>
+              <rect x="379.6" y="-1.9" width="40.7" height="72.2" rx="20.35" transform="rotate(315 400 229.6)"/>
+            </g>
+            <circle cx="400" cy="229.6" r="122.2" fill="url(#disk)"/>
+          </g>
+        </g>
+
+        <g class="zzz" fill="#C9CFF5" font-family="Fragment Mono, ui-monospace, monospace">
+          <text x="690" y="262" font-size="22">z</text>
+          <text x="712" y="234" font-size="28">z</text>
+          <text x="740" y="200" font-size="36">z</text>
+        </g>
+
+        <!-- A closed MacBook, the same drawing as the app icon (scripts/make-icon.swift). -->
+        <ellipse cx="400" cy="455.3" rx="390" ry="29" fill="url(#shade)"/>
+        <path d="M695.7 420.3L695.9 421.4L695.9 422.4L695.5 423.5L695 424.5L694.1 425.5L693 426.5L691.7 427.4L690.1 428.3L688.3 429.1L686.3 429.9L684.1 430.6L681.7 431.3L679.1 431.9L676.3 432.4L673.4 432.9L670.4 433.2L667.2 433.5L664 433.7L660.7 433.8L657.4 433.9L142.6 433.9L139.3 433.8L136 433.7L132.8 433.5L129.6 433.2L126.6 432.9L123.7 432.4L120.9 431.9L118.3 431.3L115.9 430.6L113.7 429.9L111.7 429.1L109.9 428.3L108.3 427.4L107 426.5L105.9 425.5L105 424.5L104.5 423.5L104.1 422.4L104.1 421.4L104.3 420.3L104.3 439.7L104.1 440.8L104.1 441.9L104.5 442.9L105 443.9L105.9 444.9L107 445.9L108.3 446.8L109.9 447.7L111.7 448.6L113.7 449.4L115.9 450.1L118.3 450.7L120.9 451.3L123.7 451.9L126.6 452.3L129.6 452.7L132.8 453L136 453.2L139.3 453.3L142.6 453.3L657.4 453.3L660.7 453.3L664 453.2L667.2 453L670.4 452.7L673.4 452.3L676.3 451.9L679.1 451.3L681.7 450.7L684.1 450.1L686.3 449.4L688.3 448.6L690.1 447.7L691.7 446.8L693 445.9L694.1 444.9L695 443.9L695.5 442.9L695.9 441.9L695.9 440.8L695.7 439.7Z" fill="url(#base)"/>
+        <path d="M695.7 406.4L695.9 407.5L695.9 408.5L695.5 409.6L695 410.6L694.1 411.6L693 412.6L691.7 413.5L690.1 414.4L688.3 415.2L686.3 416L684.1 416.7L681.7 417.4L679.1 418L676.3 418.5L673.4 419L670.4 419.3L667.2 419.6L664 419.8L660.7 420L657.4 420L142.6 420L139.3 420L136 419.8L132.8 419.6L129.6 419.3L126.6 419L123.7 418.5L120.9 418L118.3 417.4L115.9 416.7L113.7 416L111.7 415.2L109.9 414.4L108.3 413.5L107 412.6L105.9 411.6L105 410.6L104.5 409.6L104.1 408.5L104.1 407.5L104.3 406.4L104.3 420.3L104.1 421.4L104.1 422.4L104.5 423.5L105 424.5L105.9 425.5L107 426.5L108.3 427.4L109.9 428.3L111.7 429.1L113.7 429.9L115.9 430.6L118.3 431.3L120.9 431.9L123.7 432.4L126.6 432.9L129.6 433.2L132.8 433.5L136 433.7L139.3 433.8L142.6 433.9L657.4 433.9L660.7 433.8L664 433.7L667.2 433.5L670.4 433.2L673.4 432.9L676.3 432.4L679.1 431.9L681.7 431.3L684.1 430.6L686.3 429.9L688.3 429.1L690.1 428.3L691.7 427.4L693 426.5L694.1 425.5L695 424.5L695.5 423.5L695.9 422.4L695.9 421.4L695.7 420.3Z" fill="url(#lidEdge)"/>
+        <path d="M695.7 420.3L695.9 421.4L695.9 422.4L695.5 423.5L695 424.5L694.1 425.5L693 426.5L691.7 427.4L690.1 428.3L688.3 429.1L686.3 429.9L684.1 430.6L681.7 431.3L679.1 431.9L676.3 432.4L673.4 432.9L670.4 433.2L667.2 433.5L664 433.7L660.7 433.8L657.4 433.9L142.6 433.9L139.3 433.8L136 433.7L132.8 433.5L129.6 433.2L126.6 432.9L123.7 432.4L120.9 431.9L118.3 431.3L115.9 430.6L113.7 429.9L111.7 429.1L109.9 428.3L108.3 427.4L107 426.5L105.9 425.5L105 424.5L104.5 423.5L104.1 422.4L104.1 421.4L104.3 420.3" fill="none" stroke="#2E3446" stroke-opacity=".7" stroke-width="2.3"/>
+        <path d="M341 433.9C369 449.6 431 449.6 459 433.9Z" fill="url(#notch)"/>
+        <path d="M344.5 435.3C370.4 449.6 429.6 449.6 455.5 435.3" fill="none" stroke="#C9CFDB" stroke-opacity=".55" stroke-width="1.8"/>
+        <path d="M137.7 300.6L138.2 299.5L138.8 298.5L139.7 297.4L140.8 296.4L142.2 295.4L143.7 294.4L145.4 293.5L147.3 292.6L149.3 291.8L151.5 291L153.9 290.3L156.3 289.6L158.9 289L161.6 288.5L164.3 288L167.1 287.7L170 287.4L172.9 287.2L175.7 287L178.6 287L621.4 287L624.3 287L627.1 287.2L630 287.4L632.9 287.7L635.7 288L638.4 288.5L641.1 289L643.7 289.6L646.1 290.3L648.5 291L650.7 291.8L652.7 292.6L654.6 293.5L656.3 294.4L657.8 295.4L659.2 296.4L660.3 297.4L661.2 298.5L661.8 299.5L662.3 300.6L695.7 406.4L695.9 407.5L695.9 408.5L695.5 409.6L695 410.6L694.1 411.6L693 412.6L691.7 413.5L690.1 414.4L688.3 415.2L686.3 416L684.1 416.7L681.7 417.4L679.1 418L676.3 418.5L673.4 419L670.4 419.3L667.2 419.6L664 419.8L660.7 420L657.4 420L142.6 420L139.3 420L136 419.8L132.8 419.6L129.6 419.3L126.6 419L123.7 418.5L120.9 418L118.3 417.4L115.9 416.7L113.7 416L111.7 415.2L109.9 414.4L108.3 413.5L107 412.6L105.9 411.6L105 410.6L104.5 409.6L104.1 408.5L104.1 407.5L104.3 406.4Z" fill="url(#lidTop)"/>
+        <g class="warm">
+          <path d="M137.7 300.6L138.2 299.5L138.8 298.5L139.7 297.4L140.8 296.4L142.2 295.4L143.7 294.4L145.4 293.5L147.3 292.6L149.3 291.8L151.5 291L153.9 290.3L156.3 289.6L158.9 289L161.6 288.5L164.3 288L167.1 287.7L170 287.4L172.9 287.2L175.7 287L178.6 287L621.4 287L624.3 287L627.1 287.2L630 287.4L632.9 287.7L635.7 288L638.4 288.5L641.1 289L643.7 289.6L646.1 290.3L648.5 291L650.7 291.8L652.7 292.6L654.6 293.5L656.3 294.4L657.8 295.4L659.2 296.4L660.3 297.4L661.2 298.5L661.8 299.5L662.3 300.6L695.7 406.4L695.9 407.5L695.9 408.5L695.5 409.6L695 410.6L694.1 411.6L693 412.6L691.7 413.5L690.1 414.4L688.3 415.2L686.3 416L684.1 416.7L681.7 417.4L679.1 418L676.3 418.5L673.4 419L670.4 419.3L667.2 419.6L664 419.8L660.7 420L657.4 420L142.6 420L139.3 420L136 419.8L132.8 419.6L129.6 419.3L126.6 419L123.7 418.5L120.9 418L118.3 417.4L115.9 416.7L113.7 416L111.7 415.2L109.9 414.4L108.3 413.5L107 412.6L105.9 411.6L105 410.6L104.5 409.6L104.1 408.5L104.1 407.5L104.3 406.4Z" fill="url(#lidWarm)"/>
+          <ellipse cx="400" cy="287" rx="315" ry="132" fill="url(#glare)" clip-path="url(#lidClip)"/>
+          <rect x="178.6" y="285.2" width="442.7" height="3.6" fill="url(#rim)"/>
+        </g>
+        <path d="M695.7 406.4L695.9 407.5L695.9 408.5L695.5 409.6L695 410.6L694.1 411.6L693 412.6L691.7 413.5L690.1 414.4L688.3 415.2L686.3 416L684.1 416.7L681.7 417.4L679.1 418L676.3 418.5L673.4 419L670.4 419.3L667.2 419.6L664 419.8L660.7 420L657.4 420L142.6 420L139.3 420L136 419.8L132.8 419.6L129.6 419.3L126.6 419L123.7 418.5L120.9 418L118.3 417.4L115.9 416.7L113.7 416L111.7 415.2L109.9 414.4L108.3 413.5L107 412.6L105.9 411.6L105 410.6L104.5 409.6L104.1 408.5L104.1 407.5L104.3 406.4" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.8"/>
+      </svg>
+    </div>
+
+    <div class="ground" aria-hidden="true"></div>
+
+    <div class="readout">
+      <p class="chip" id="chip" aria-live="polite"><span class="dot"></span><span id="chip-text">Sleeping normally</span></p>
+      <p class="hint" id="hint">Try Vigil's menu: open the <span class="hint-glyph" aria-hidden="true"></span> at the top right of this page.</p>
+    </div>
+  </section>
+
+  <section class="section why" id="why" aria-labelledby="why-title">
+    <div class="wrap">
+      <h2 class="h2" id="why-title">A closed MacBook goes to sleep. <span class="dim">Usually, that's right.</span></h2>
+      <div class="why-grid">
+        <div class="prose">
+          <p>It's wrong when a coding agent is halfway through a task, a render has hours left, or a big upload is still going. On Apple Silicon, the usual ways to stay awake, <code>caffeinate</code> and power assertions, stop working the moment the lid shuts.</p>
+          <p>The one switch that survives is a kernel flag called <code>SleepDisabled</code>. It has a dangerous habit: once it's on, it stays on, even inside a bag. Vigil turns it on only while something needs it, and makes sure it always turns back off.</p>
+        </div>
+        <ul class="promises">
+          <li><a href="#holds"><strong>Only while it's needed.</strong> <span>Every job takes a hold. The last one to finish lets the Mac sleep.</span></a></li>
+          <li><a href="#claude-code"><strong>Made for coding agents.</strong> <span>A Claude Code session keeps the Mac awake while it works, and lets go when it stops.</span></a></li>
+          <li><a href="#safety"><strong>Never stuck on.</strong> <span>A watchdog, a crash handler and a reset at every boot make sure sleep always comes back.</span></a></li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="section holds" id="holds" aria-labelledby="holds-title">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">How it works</p>
+        <h2 class="h2" id="holds-title">Every job takes a hold.</h2>
+        <p class="head-lede">The Mac stays awake while at least one hold exists. When the last one ends, it goes back to sleeping normally, lid open or closed. A job that asks twice refreshes its hold instead of stacking a second one.</p>
+      </div>
+
+      <figure class="card chart" id="holds-chart">
+        <div class="hscroll">
+          <svg class="timeline" viewBox="0 0 1000 300" role="img" aria-labelledby="tl-title tl-desc">
+            <title id="tl-title">An evening of holds</title>
+            <desc id="tl-desc">A 30-minute timer runs from 20:10 to 20:40. A Claude Code session holds during two turns, 20:30 to 21:10 and 21:25 to 22:05. A Blender render started with vigil run holds from 21:00 to 23:20. The lid closes at 22:15. The Mac is awake from 20:10 to 23:20 and sleeps 10 seconds after the render's hold ends.</desc>
+            <defs>
+              <linearGradient id="awake" x1="0" x2="1">
+                <stop offset="0" stop-color="#FFD14D"/>
+                <stop offset="1" stop-color="#FF9A3D"/>
+              </linearGradient>
+              <pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                <rect width="8" height="8" fill="#B9C2F0" fill-opacity=".035"/>
+                <line x1="0" y1="0" x2="0" y2="8" stroke="#B9C2F0" stroke-opacity=".12" stroke-width="2"/>
+              </pattern>
+            </defs>
+
+            <g class="tl-grid">
+              <line x1="150" y1="30" x2="150" y2="214"/><line x1="354" y1="30" x2="354" y2="214"/><line x1="558" y1="30" x2="558" y2="214"/><line x1="762" y1="30" x2="762" y2="214"/><line x1="966" y1="30" x2="966" y2="214"/>
+            </g>
+            <g class="tl-axis">
+              <text x="150" y="238">20:00</text><text x="354" y="238">21:00</text><text x="558" y="238">22:00</text><text x="762" y="238">23:00</text><text x="966" y="238">24:00</text>
+            </g>
+
+            <rect x="609" y="30" width="357" height="184" fill="url(#hatch)"/>
+            <line class="tl-lid" x1="609" y1="18" x2="609" y2="214"/>
+            <text class="tl-note" x="618" y="22">Lid closed, Mac in the bag</text>
+
+            <g class="tl-labels">
+              <text x="0" y="52">Timer · 30m</text><text class="k" x="0" y="67">timed</text>
+              <text x="0" y="96">Claude · my-app</text><text class="k" x="0" y="111">session</text>
+              <text x="0" y="140">blender</text><text class="k" x="0" y="155">process</text>
+              <text x="0" y="192" class="mac">The Mac</text><text class="k" x="0" y="207">SleepDisabled</text>
+            </g>
+
+            <g class="tl-bars">
+              <rect x="184" y="45" width="102" height="22" rx="6"/>
+              <rect x="252" y="89" width="136" height="22" rx="6"/>
+              <rect x="439" y="89" width="136" height="22" rx="6"/>
+              <rect x="354" y="133" width="476" height="22" rx="6"/>
+            </g>
+
+            <line class="tl-asleep" x1="150" y1="191" x2="180" y2="191"/>
+            <line class="tl-asleep" x1="834" y1="191" x2="966" y2="191"/>
+            <rect x="184" y="178" width="646" height="27" rx="8" fill="url(#awake)"/>
+            <text class="tl-on" x="196" y="196">1 · awake</text>
+            <text class="tl-off" x="900" y="183" text-anchor="middle">0 · asleep</text>
+
+            <line class="tl-lead" x1="388" y1="113" x2="388" y2="262"/>
+            <text class="tl-note" x="388" y="282" text-anchor="middle">21:10 · Claude's turn ends; the render still holds</text>
+            <line class="tl-lead" x1="830" y1="157" x2="830" y2="262"/>
+            <text class="tl-note" x="966" y="282" text-anchor="end">23:20 · last hold ends; asleep 10 s later</text>
+
+            <g class="playhead"><rect x="150" y="0" width="900" height="300"/><line x1="150" y1="18" x2="150" y2="214"/></g>
+          </svg>
+        </div>
+        <figcaption>An evening with Vigil. The holds overlap, so the Mac stays awake from the first one to the last, and closing the lid changes nothing until the work is done.</figcaption>
+      </figure>
+
+      <div class="kinds-wrap">
+        <table class="kinds">
+          <caption class="sr">The four kinds of hold</caption>
+          <thead><tr><th scope="col">Hold</th><th scope="col">Made by</th><th scope="col">Ends</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Keep Awake</th><td data-label="Made by">the menu, <code>vigil on</code></td><td data-label="Ends">when you release it</td></tr>
+            <tr><th scope="row">Timer</th><td data-label="Made by">menu timers, <code>vigil hold --for 2h</code></td><td data-label="Ends">at its deadline; time asleep counts</td></tr>
+            <tr><th scope="row">Command</th><td data-label="Made by"><code>vigil run -- …</code>, <code>vigil hold --pid</code></td><td data-label="Ends">when the process exits</td></tr>
+            <tr><th scope="row">Agent session</th><td data-label="Made by">Claude Code hooks</td><td data-label="Ends">when it stops, crashes, or sits idle for 2 hours</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="section agents" id="claude-code" aria-labelledby="cc-title">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Claude Code</p>
+        <h2 class="h2" id="cc-title">Close the laptop. The agent keeps going.</h2>
+        <p class="head-lede">One command adds Vigil to Claude Code's hooks. From then on, each session holds the Mac awake while it works and lets go when it stops. Hooks are silent, take about 10 ms, and never start the app, so quitting Vigil means off.</p>
+      </div>
+
+      <div class="agent-grid">
+        <ol class="steps">
+          <li>
+            <h3>You send a prompt</h3>
+            <p>The session takes its hold. <code>UserPromptSubmit</code></p>
+          </li>
+          <li>
+            <h3>The agent works</h3>
+            <p>Every tool call refreshes the hold. If you released it yourself, it stays released. <code>PreToolUse</code></p>
+          </li>
+          <li>
+            <h3>The turn ends</h3>
+            <p>The hold is released, unless the turn left background tasks running. Then it waits for them to report back. <code>Stop</code></p>
+          </li>
+          <li>
+            <h3>Anything else ends it too</h3>
+            <p>Pressing Esc, an error, an idle or permission prompt, closing the session, or a crash. Each hold watches its <code>claude</code> process.</p>
+          </li>
+        </ol>
+
+        <figure class="term">
+          <div class="term-bar" aria-hidden="true"><i></i><i></i><i></i><span>zsh</span></div>
+<pre><code><span class="tp">~ %</span> vigil install-hooks   <span class="tc"># shows the change to settings.json, asks first, keeps a backup</span>
+<span class="tp">~ %</span> vigil status
+Vigil 0.1.0: Awake, lid can close
+  Power    AC 100% · floor 10% · Mac mini mode
+  Thermal  nominal (cutoff serious) · lid open · external display
+  Flag     SleepDisabled kernel=1 pmset=1 target=1 · verified 1h 52m ago
+  Holds (1)
+    session:0fe0ee4d-06e6-494b-…  <span class="th">Claude · vigil: active now</span> · auto-release after 2h idle
+<span class="tp">~ %</span> vigil run -- blender -b scene.blend -a   <span class="tc"># awake exactly while it renders</span>
+<span class="tp">~ %</span> vigil hold --for 2h --reason upload     <span class="tc"># or for a set time</span></code></pre>
+          <figcaption>The status lines are real: they were captured on the Mac this site was built on, while Vigil held it awake for the Claude Code session doing the work.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <section class="section safety" id="safety" aria-labelledby="safety-title">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Safety</p>
+        <h2 class="h2" id="safety-title">Sleep always comes back.</h2>
+        <p class="head-lede">A Mac that can't sleep in a bag gets hot and drains its battery. So Vigil assumes something will go wrong, and has four separate ways to turn the flag back off.</p>
+      </div>
+
+      <div class="safety-grid">
+        <ul class="nets">
+          <li>
+            <h3>A watchdog</h3>
+            <p>A separate background agent clears the flag the moment the app dies, or after 90 seconds without a heartbeat if it freezes.</p>
+            <p class="measure"><span>Measured</span> cleared 0.16 s after <code>kill -9</code>; caught a frozen app at 92 s</p>
+          </li>
+          <li>
+            <h3>Clean exits</h3>
+            <p>Quitting clears it, and so do the stop signals (SIGTERM, SIGINT, SIGHUP) and starting up with nothing to hold.</p>
+          </li>
+          <li>
+            <h3>A crash handler</h3>
+            <p>If the app crashes, its last act is to clear the flag.</p>
+          </li>
+          <li>
+            <h3>A reset at every boot</h3>
+            <p>macOS remembers the flag across restarts, so a small startup job clears it every time the Mac boots.</p>
+          </li>
+          <li class="recover">
+            <p>And by hand: <code>sudo pmset -a disablesleep 0</code> always works. Vigil treats it as "Let it sleep" and doesn't fight it.</p>
+          </li>
+        </ul>
+
+        <div class="rules">
+          <h3 class="rules-title">Rules that pause it</h3>
+          <p class="rules-lede">These step in even while jobs hold the Mac. The holds stay, and the Mac stays awake again once the condition clears.</p>
+          <ul class="panel">
+            <li><span class="pk">Battery Floor</span><span class="pv">20%</span><span class="pd">On battery, sleep at or below 20%.</span></li>
+            <li><span class="pk">Thermal Cutoff</span><span class="pv">serious</span><span class="pd">Sleep when the Mac gets seriously hot; resume after two cooler minutes. MacBook Airs have no fan.</span></li>
+            <li><span class="pk">Pause in Low Power Mode</span><span class="pv on">on</span><span class="pd">Step aside while Low Power Mode is on.</span></li>
+            <li><span class="pk">Display Off When Lid Closes</span><span class="pv on">on</span><span class="pd">No point lighting a screen nobody can see. Skipped with an external display.</span></li>
+            <li><span class="pk">Sleep When Holds End, Lid Closed</span><span class="pv on">on</span><span class="pd">Sleep 10 s after the last hold ends, because other apps can otherwise keep a closed Mac awake.</span></li>
+            <li><span class="pk">Only While Plugged In</span><span class="pv">off</span><span class="pd">Never hold the Mac awake on battery.</span></li>
+            <li><span class="pk">Mac mini Mode</span><span class="pv">off</span><span class="pd">Stay awake whenever it's plugged in, like a desktop.</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section built" id="built" aria-labelledby="built-title">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Engineering</p>
+        <h2 class="h2" id="built-title">One small binary, three jobs.</h2>
+        <p class="head-lede">The same native Swift program is the menu-bar app, the <code>vigil</code> command and the watchdog, depending on how it's launched. The core logic lives in VigilCore, a module with no user interface, and that's what the unit tests cover. It reacts to system events and never polls.</p>
+      </div>
+
+      <figure class="card arch" id="arch-diagram">
+        <div class="hscroll">
+          <svg class="diagram" viewBox="0 0 1000 440" role="img" aria-labelledby="ar-title ar-desc">
+            <title id="ar-title">How Vigil's parts fit together</title>
+            <desc id="ar-desc">The menu bar, the vigil command and the Claude Code hooks send requests over a Unix socket to the app's engine, which also listens to macOS events. The engine turns sleep off through sudo pmset, which sets the kernel's SleepDisabled flag, and reads the flag back after every write. A watchdog agent, fed a heartbeat every 30 seconds, and a boot-time reset both clear the flag.</desc>
+            <defs>
+              <marker id="a-req" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#8E96C8"/></marker>
+              <marker id="a-on" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#FFD14D"/></marker>
+              <marker id="a-off" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#9FD8FF"/></marker>
+            </defs>
+
+            <g class="d-box"><rect x="330" y="16" width="300" height="62" rx="12"/><text class="t" x="350" y="42">macOS events</text><text class="s" x="350" y="62">power · lid · wake · heat · process exits</text></g>
+
+            <g class="d-box"><rect x="20" y="118" width="220" height="50" rx="12"/><text class="t" x="38" y="139">Menu bar</text><text class="s" x="38" y="157">Keep Awake, timers, release</text></g>
+            <g class="d-box"><rect x="20" y="176" width="220" height="50" rx="12"/><text class="t" x="38" y="197">vigil command</text><text class="s" x="38" y="215">run · hold · on · off · status</text></g>
+            <g class="d-box"><rect x="20" y="234" width="220" height="50" rx="12"/><text class="t" x="38" y="255">Claude Code hooks</text><text class="s" x="38" y="273">silent, about 10 ms each</text></g>
+
+            <g class="d-box d-core"><rect x="330" y="118" width="300" height="166" rx="14"/><text class="t" x="352" y="148">Vigil.app · the engine</text><text class="s" x="352" y="176">holds, counted by key</text><text class="s" x="352" y="198">safety rules, with hysteresis</text><text class="s" x="352" y="220">events in, no polling</text><text class="s" x="352" y="242">writes the flag, then reads it back</text><text class="s" x="352" y="264">writes a heartbeat every 30 s</text></g>
+
+            <g class="d-box"><rect x="720" y="118" width="260" height="62" rx="12"/><text class="t" x="740" y="144">sudo -n pmset</text><text class="s" x="740" y="164">allowed exactly two commands</text></g>
+            <g class="d-box d-flag"><rect x="720" y="226" width="260" height="70" rx="12"/><text class="t" x="740" y="254">SleepDisabled</text><text class="s" x="740" y="276">the kernel flag a closed lid obeys</text></g>
+
+            <g class="d-box d-safe"><rect x="330" y="344" width="300" height="62" rx="12"/><text class="t" x="350" y="370">Watchdog · LaunchAgent</text><text class="s" x="350" y="390">clears the flag if the app dies or hangs</text></g>
+            <g class="d-box d-safe"><rect x="790" y="344" width="190" height="62" rx="12"/><text class="t" x="808" y="370">Boot reset</text><text class="s" x="808" y="390">clears it at every boot</text></g>
+
+            <g class="d-req">
+              <path d="M480 78V114" marker-end="url(#a-req)"/>
+              <path d="M240 143H326" marker-end="url(#a-req)"/>
+              <path d="M240 201H326" marker-end="url(#a-req)"/>
+              <path d="M240 259H326" marker-end="url(#a-req)"/>
+              <path d="M480 284V340" marker-end="url(#a-req)" stroke-dasharray="4 5"/>
+              <path d="M720 278H634" marker-end="url(#a-req)" stroke-dasharray="4 5"/>
+            </g>
+            <text class="d-lab" x="283" y="112" text-anchor="middle">Unix socket</text>
+            <text class="d-lab" x="490" y="318">heartbeat</text>
+            <text class="d-lab" x="676" y="270" text-anchor="middle">read back</text>
+
+            <g class="d-on">
+              <path d="M630 149H716" marker-end="url(#a-on)"/>
+              <path d="M850 180V222" marker-end="url(#a-on)"/>
+            </g>
+            <text class="d-lab on" x="675" y="140" text-anchor="middle">sleep off</text>
+
+            <g class="d-off">
+              <path d="M630 375H750V300" marker-end="url(#a-off)"/>
+              <path d="M885 344V300" marker-end="url(#a-off)"/>
+            </g>
+
+            <g class="d-legend">
+              <line x1="20" y1="350" x2="48" y2="350" class="l-on"/><text x="56" y="354">sets the flag: Mac stays awake</text>
+              <line x1="20" y1="374" x2="48" y2="374" class="l-off"/><text x="56" y="378">clears the flag: Mac may sleep</text>
+              <line x1="20" y1="398" x2="48" y2="398" class="l-req"/><text x="56" y="402">requests and checks</text>
+            </g>
+          </svg>
+        </div>
+      </figure>
+
+      <dl class="specs">
+        <div><dt>Written in</dt><dd>Swift 6 with AppKit and IOKit. No third-party dependencies.</dd></div>
+        <div><dt>Size</dt><dd>One binary of about 1 MB, using about 12 MB of memory.</dd></div>
+        <div><dt>At rest</dt><dd>0% CPU. The only clocks are a 30 s heartbeat and a timer for the next deadline.</dd></div>
+        <div><dt>Code</dt><dd>About 4,000 lines of Swift, plus 750 lines of tests.</dd></div>
+        <div><dt>Tests</dt><dd>68 unit tests in 15 suites: holds, counting, safety hysteresis, the watchdog, hook policy, and edits to Claude Code's settings file.</dd></div>
+        <div><dt>Privileges</dt><dd>One sudoers line that allows exactly <code>pmset -a disablesleep 0</code> and <code>1</code>, and nothing else.</dd></div>
+        <div><dt>Field test</dt><dd>11 minutes lid-closed on battery on a MacBook Air M3. It slept 15 s after the hold ended.</dd></div>
+        <div><dt>Honest display</dt><dd>The menu shows the flag as the kernel and <code>pmset</code> report it, not what Vigil meant to set.</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="section install" id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <div class="head">
+        <p class="label">Install</p>
+        <h2 class="h2" id="install-title">One line in Terminal.</h2>
+        <p class="head-lede">It downloads the latest release (no Xcode needed) and runs its installer. You'll be asked for your password once.</p>
+      </div>
+      <div class="cmd cmd-lg" data-copy="curl -fsSL https://raw.githubusercontent.com/THRAUR/vigil/main/get.sh | bash">
+        <code><span class="cmd-p" aria-hidden="true">$</span> curl -fsSL https://raw.githubusercontent.com/THRAUR/vigil/main/get.sh | bash</code>
+        <button type="button" class="copy">Copy</button>
+      </div>
+      <div class="install-grid">
+        <div>
+          <h3>What the installer does</h3>
+          <ul class="ticks">
+            <li>Copies Vigil.app to <code>~/Applications</code> and adds the <code>vigil</code> command.</li>
+            <li>With your password, adds one sudoers rule (the two exact <code>pmset</code> commands) and the reset that runs at every boot.</li>
+            <li>Starts the watchdog and the app, sets it to open at login, then runs <code>vigil doctor</code> to check every piece.</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Other ways</h3>
+          <p class="alt"><span>From source, with Swift 6</span><code>git clone https://github.com/THRAUR/vigil &amp;&amp; cd vigil &amp;&amp; ./install.sh</code></p>
+          <p class="alt"><span>Uninstall (add <code>--purge</code> to remove settings and logs)</span><code>~/Applications/Vigil.app/Contents/Resources/uninstall.sh</code></p>
+          <p class="req">Needs an Apple Silicon Mac on macOS 27 or later.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section credits" aria-labelledby="credits-title">
+    <div class="wrap">
+      <h2 class="h3" id="credits-title">Built on good ideas</h2>
+      <p class="credits-lede">Vigil combines ideas from four open-source projects, all MIT-licensed:</p>
+      <ul class="credit-list">
+        <li><a href="https://github.com/kageroumado/adrafinil">Adrafinil</a><span>holds that count per activity, and agent hooks</span></li>
+        <li><a href="https://github.com/nghialuong/Lidless">Lidless</a><span>the heartbeat watchdog, pausing when hot, the low-battery cutoff</span></li>
+        <li><a href="https://github.com/Pama-Lee/MacMiniMode">Mac mini Mode</a><span>awake on power, display off with the lid closed, a health check</span></li>
+        <li><a href="https://github.com/Aboudjem/Sleepless">Sleepless</a><span>a sudoers rule limited to two exact commands</span></li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-in">
+    <p class="foot-brand"><img src="icon.png" alt="" width="28" height="28"> Vigil 0.1.0</p>
+    <p>MIT license <i>·</i> <a href="https://github.com/THRAUR/vigil">Source on GitHub</a> <i>·</i> <a href="https://github.com/THRAUR/vigil/releases/latest">Latest release</a> <i>·</i> Made by <a href="https://github.com/THRAUR">THRAUR</a></p>
+    <p class="foot-note">This site was built on a Mac that Vigil was keeping awake.</p>
+  </div>
+</footer>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="assets/site.js" defer></script>
+</body>
+</html>
